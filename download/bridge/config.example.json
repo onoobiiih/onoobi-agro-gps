@@ -1,0 +1,16 @@
+{
+  "port": 8770,
+  "pin": null,
+  "dir": null,
+  "modsDir": null,
+  "gameDir": null,
+  "anthropicKey": null,
+  "anthropicModel": "claude-sonnet-5-5",
+  "braveKey": null,
+  "central": false,
+  "centralToken": null,
+  "managerPin": null,
+  "upstream": null,
+  "upstreamToken": null,
+  "allowOperatorOrders": false
+}

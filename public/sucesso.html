@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedido — ONOOBI Plus</title><meta name="theme-color" content="#367c2b"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/site.css"></head><body>
+<main class="page"><div class="wrap" style="max-width:760px">
+  <div id="wait"><h1><span class="spin"></span> Confirmando o pagamento…</h1><p class="lead" id="waitText">Isso costuma levar poucos segundos. Pode deixar esta página aberta.</p></div>
+  <div id="okBox" class="hide"><h1>Plus ativo! 🎉</h1><p class="lead">Guarde sua chave. Ela também fica em <a href="/conta">Minha conta</a>.</p>
+    <div class="keybox"><span id="key"></span><button id="copy">Copiar</button></div>
+    <p id="validity" style="margin-top:12px"></p>
+    <h3>Como ativar</h3><ol class="steps"><li>Abra o ONOOBI Agro GPS Pro no celular, tablet ou PC (<a href="/download">baixar</a>).</li><li>Vá em <b>Menu › Plus</b>.</li><li>Cole a chave e toque em <b>Ativar</b>. Pronto: as outras telas pareadas ao mesmo PC recebem o Plus também.</li></ol></div>
+  <div id="bad" class="err hide"></div>
+  <p style="margin-top:20px;color:var(--mut);font-size:14px">Pedido <span id="oid" class="num"></span></p>
+</div></main>
+<script src="/site.js"></script>
+<script>
+const q = new URLSearchParams(location.search); let tries = 0;
+async function poll() {
+  try {
+    const o = await api(`/api/order?o=${encodeURIComponent(q.get('o') || '')}&s=${encodeURIComponent(q.get('s') || '')}`); $('#oid').textContent = o.id + (o.code ? ' · código ' + o.code : '');
+    if (o.status === 'paid' && o.licenseKey) { $('#wait').classList.add('hide'); $('#okBox').classList.remove('hide'); $('#key').textContent = o.licenseKey; $('#validity').innerHTML = `Válido até <b>${dateBR(o.expiresAt)}</b>${o.renews ? ', com renovação automática' : ''}.`; return; }
+    if (o.status === 'awaiting' || (o.method === 'zelle')) { $('#waitText').innerHTML = `Recebemos o aviso do seu envio pelo Zelle (código <b>${esc(o.code)}</b>). Assim que o valor for conferido, a chave aparece aqui e em Minha conta. Você pode fechar esta página e voltar depois por este mesmo endereço.`; }
+    else if (['failed', 'rejected', 'expired'].includes(o.status)) { $('#wait').classList.add('hide'); $('#bad').classList.remove('hide'); $('#bad').textContent = 'Este pedido não foi concluído (' + (STATUS_NAMES[o.status] || o.status) + '). Faça um novo pedido em /comprar.'; return; }
+    else if (++tries > 20) $('#waitText').textContent = 'O provedor ainda não confirmou. Pagamentos por Pix e boleto podem demorar; esta página atualiza sozinha.';
+  } catch (e) { $('#wait').classList.add('hide'); $('#bad').classList.remove('hide'); $('#bad').textContent = e.message; return; }
+  setTimeout(poll, tries > 20 ? 15000 : 3000);
+}
+document.addEventListener('DOMContentLoaded', () => { poll(); $('#copy').onclick = () => navigator.clipboard.writeText($('#key').textContent).then(() => $('#copy').textContent = 'Copiado'); });
+</script></body></html>

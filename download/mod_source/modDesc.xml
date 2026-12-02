@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<!-- Se o jogo avisar sobre descVersion, ajuste para o valor que aparece no log.txt da sua versão do FS25 -->
+<modDesc descVersion="94">
+    <author>ONOOBI Agro</author>
+    <version>2.0.0.0</version>
+    <title>
+        <en>ONOOBI Agro GPS Pro</en>
+        <br>ONOOBI Agro GPS Pro</br>
+        <pt>ONOOBI Agro GPS Pro</pt>
+    </title>
+    <description>
+        <en><![CDATA[Exports real-time vehicle/implement/field telemetry to the Agro Nav Pro companion app (phone/tablet) and receives autopilot guidance and implement commands. Smart Equipment Recognition, remote control with in-game confirmation, safe state on disconnect. Requires the ONOOBI communication service running on the same PC.
+
+Console: anpHud, anpStatus, anpCaps.]]></en>
+        <br><![CDATA[Envia telemetria em tempo real (máquina, implemento, talhão) para o app Agro Nav Pro no celular/tablet e recebe comandos de piloto automático e de implemento. Reconhecimento automático de equipamentos, controle remoto com confirmação do jogo e estado seguro na desconexão. Requer o serviço de comunicação ONOOBI rodando no mesmo PC.
+
+Console: anpHud, anpStatus, anpCaps.]]></br>
+    </description>
+    <iconFilename>icon_agroNavPro.dds</iconFilename>
+    <multiplayer supported="true" />
+    <extraSourceFiles>
+        <sourceFile filename="scripts/AgroNavPro.lua" />
+    </extraSourceFiles>
+</modDesc>

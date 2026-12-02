@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administração — ONOOBI</title><meta name="robots" content="noindex"><meta name="theme-color" content="#367c2b">
+<link rel="stylesheet" href="/site.css"><style>.stat{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}.stat .card b{font-size:28px;display:block}.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}.tb button{font:700 12.5px inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;margin:1px}.tb button.g{background:var(--green);color:#fff;border-color:var(--green)}</style></head><body>
+<main class="page"><div class="wrap">
+  <h1>Administração</h1>
+  <div class="card" id="login" style="max-width:420px"><div class="field"><label for="pw">Senha (ADMIN_PASSWORD)</label><input id="pw" type="password" autocomplete="current-password"></div><button class="btn g" id="enter">Entrar</button><div id="lerr" class="err hide"></div></div>
+  <div id="panel" class="hide">
+    <div class="stat" id="stats"></div>
+    <h2>Zelle aguardando conferência</h2><p style="color:var(--mut)">Confira no app do banco se o valor chegou com o código no memo; depois confirme aqui. A licença é criada e (se o e-mail estiver ligado) enviada ao cliente.</p><div class="scroll"><table class="tb" id="zelle"></table></div>
+    <h2 style="margin-top:30px">Dar licença de cortesia</h2><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0;flex:1;min-width:220px"><label>E-mail</label><input id="gEmail" type="email"></div><div class="field" style="margin:0;width:120px"><label>Dias</label><input id="gDays" type="number" value="30" min="1"></div><button class="btn g" id="grant">Conceder</button></div><div id="gMsg"></div>
+    <h2 style="margin-top:30px">Licenças</h2><input id="fl" placeholder="Filtrar por e-mail ou chave" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px"><div class="scroll"><table class="tb" id="lics"></table></div>
+    <h2 style="margin-top:30px">Pedidos</h2><div class="scroll"><table class="tb" id="orders"></table></div>
+    <h2 style="margin-top:30px">Eventos</h2><div class="scroll"><table class="tb" id="events"></table></div>
+  </div>
+</div></main>
+<script src="/site.js"></script>
+<script>
+let T = sessionStorage.getItem('onoobiAdm'), D = null;
+const A = (p, b) => api(p, b, { Authorization: 'Bearer ' + T });
+async function load() {
+  try { D = await A('/api/admin/data'); } catch (e) { sessionStorage.removeItem('onoobiAdm'); $('#panel').classList.add('hide'); $('#login').classList.remove('hide'); return; }
+  $('#login').classList.add('hide'); $('#panel').classList.remove('hide'); const s = D.stats;
+  $('#stats').innerHTML = `<div class="card"><small>Licenças ativas</small><b>${s.active}</b></div><div class="card"><small>Com renovação</small><b>${s.renewing}</b></div><div class="card"><small>Recebido em 30 dias</small><b class="num" style="font-size:20px">${Object.entries(s.paid30).map(([c, v]) => money(v, c)).join('<br>') || '—'}</b></div><div class="card"><small>Zelle a conferir</small><b>${s.awaiting}</b></div><div class="card"><small>Banco de dados</small><b style="font-size:18px">${esc(D.store)}</b><small>${D.methods.map(m => METHOD_NAMES[m]).join(', ') || 'nenhum pagamento configurado'}</small></div>`;
+  const z = D.orders.filter(o => o.method === 'zelle' && ['pending', 'awaiting'].includes(o.status));
+  $('#zelle').innerHTML = '<tr><th>Pedido</th><th>Código</th><th>E-mail</th><th>Valor</th><th>Enviado por</th><th>Situação</th><th></th></tr>' + (z.map(o => `<tr><td>${new Date(o.createdAt).toLocaleString('pt-BR')}</td><td class="num"><b>${o.code}</b></td><td>${esc(o.email)}</td><td class="num">${money(o.amount, o.currency)} · ${o.plan === 'year' ? 'anual' : 'mensal'}</td><td>${esc((o.ext && o.ext.sender) || '')}</td><td><span class="pill ${o.status}">${STATUS_NAMES[o.status]}</span></td><td><button class="g" data-conf="${o.id}">Confirmar</button><button data-rej="${o.id}">Recusar</button></td></tr>`).join('') || '<tr><td colspan="7">Nada pendente.</td></tr>');
+  drawLics();
+  $('#orders').innerHTML = '<tr><th>Data</th><th>E-mail</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th><th>Licença</th></tr>' + D.orders.map(o => `<tr><td>${new Date(o.createdAt).toLocaleString('pt-BR')}</td><td>${esc(o.email)}</td><td>${o.plan === 'year' ? 'Anual' : 'Mensal'}</td><td class="num">${money(o.amount, o.currency)}</td><td>${esc(METHOD_NAMES[o.method] || o.method)}</td><td><span class="pill ${o.status}">${STATUS_NAMES[o.status] || o.status}</span>${o.error ? '<br><small>' + esc(o.error) + '</small>' : ''}</td><td class="num">${o.licenseKey || ''}</td></tr>`).join('');
+  $('#events').innerHTML = '<tr><th>Quando</th><th>Tipo</th><th>Detalhes</th></tr>' + D.events.map(e => `<tr><td>${new Date(e.at).toLocaleString('pt-BR')}</td><td>${esc(e.type)}</td><td><small>${esc(JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k]) => !['type', 'at'].includes(k)))))}</small></td></tr>`).join('');
+}
+function drawLics() {
+  const f = ($('#fl').value || '').toLowerCase(), now = Date.now();
+  $('#lics').innerHTML = '<tr><th>Chave</th><th>E-mail</th><th>Validade</th><th>Forma</th><th>Renova</th><th>Aparelhos</th><th>Situação</th><th></th></tr>' + D.licenses.filter(l => !f || l.email.includes(f) || l.key.toLowerCase().includes(f)).map(l => { const st = l.status === 'active' && l.expiresAt < now ? 'expired' : l.status;
+    return `<tr><td class="num">${l.key}</td><td>${esc(l.email)}</td><td>${dateBR(l.expiresAt)}</td><td>${esc(METHOD_NAMES[l.provider] || l.provider || '')}</td><td>${l.renews ? 'sim' : 'não'}</td><td>${(l.devices || []).length}</td><td><span class="pill ${st}">${STATUS_NAMES[st] || 'vencida'}</span></td><td>${l.status === 'revoked' ? `<button data-res="${l.key}">Reativar</button>` : `<button data-rev="${l.key}">Desativar</button>`}</td></tr>`; }).join('');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (T) load();
+  $('#enter').onclick = async () => { try { T = (await api('/api/admin/login', { password: $('#pw').value })).token; sessionStorage.setItem('onoobiAdm', T); load(); } catch (e) { $('#lerr').textContent = e.message; $('#lerr').classList.remove('hide'); } };
+  $('#pw').onkeydown = e => { if (e.key === 'Enter') $('#enter').click(); };
+  $('#fl').oninput = drawLics;
+  $('#grant').onclick = async () => { try { const r = await A('/api/admin/grant', { email: $('#gEmail').value, days: +$('#gDays').value }); $('#gMsg').innerHTML = `<div class="ok">Licença <b class="num">${r.license.key}</b> válida até ${dateBR(r.license.expiresAt)}.</div>`; load(); } catch (e) { $('#gMsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; } };
+  document.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try {
+    if (b.dataset.conf) { if (!confirm('Confirmar que o Zelle foi recebido?')) return; await A('/api/admin/confirm', { order: b.dataset.conf }); load(); }
+    if (b.dataset.rej) { if (!confirm('Recusar este pedido?')) return; await A('/api/admin/reject', { order: b.dataset.rej }); load(); }
+    if (b.dataset.rev) { if (!confirm('Desativar esta licença? O app deixa de liberar o Plus na próxima verificação.')) return; await A('/api/admin/revoke', { key: b.dataset.rev }); load(); }
+    if (b.dataset.res) { await A('/api/admin/revoke', { key: b.dataset.res, restore: true }); load(); }
+  } catch (x) { alert(x.message); } });
+});
+</script></body></html>

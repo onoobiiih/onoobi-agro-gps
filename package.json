@@ -1,0 +1,12 @@
+{
+  "name": "onoobi-agro-gps-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site, loja do ONOOBI Plus e servidor de licenças do ONOOBI Agro GPS Pro (Farming Simulator 25).",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/site.test.js"
+  }
+}

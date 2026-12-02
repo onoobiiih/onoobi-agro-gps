@@ -1,0 +1,60 @@
+<div id="app">
+  <header class="top">
+    <div class="brand"><b>O</b><span class="hide-sm">ONOOBI AGRO GPS PRO</span></div>
+    <div class="mid"><small id="tbSub">Máquina ativa</small><span id="tbMachine">—</span></div>
+    <span class="pill" id="connPill"><i></i><span>—</span></span>
+    <button class="ibtn" id="bellBtn" aria-label="Diagnóstico e alertas"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><em id="bellCount" class="hidden">0</em></button>
+  </header>
+  <div class="body">
+    <nav class="rail" id="rail"></nav>
+    <main>
+      <!-- GPS -->
+      <section class="area on" id="a-gps">
+        <div class="mapwrap" id="mapwrap">
+          <canvas id="gpsCanvas"></canvas><canvas id="v3dCanvas" class="hidden"></canvas>
+          <div class="lightbar"><div class="leds" id="ledsL"></div><div class="xte"><b class="num" id="gXte">—</b><small id="gXteLbl">SEM LINHA</small></div><div class="leds" id="ledsR"></div></div>
+          <div class="headban hidden" id="headBan"><div><small>CABECEIRA</small><br><b id="hbDist">—</b> m</div><ol id="hbSteps"><li>Reduzir velocidade</li><li>Levantar implemento</li><li>Iniciar manobra</li><li>Alinhar próxima passada</li></ol></div>
+          <div class="drawmode hidden" id="drawMode"><span id="dmText">Toque no mapa</span><button class="btn" id="dmOk">Concluir</button><button class="btn" id="dmCancel">Cancelar</button></div>
+          <div class="tool l">
+            <button class="gb" id="bA"><b>A</b>Ponto A</button>
+            <button class="gb" id="bB"><b>B</b>Ponto B</button>
+            <button class="gb" id="bPause"><b>❚❚</b>Pausar</button>
+            <button class="gb" id="bRecalc"><b>⟳</b>Recalc.</button>
+            <button class="gb" id="bMark"><b>▲</b>Marcar</button>
+          </div>
+          <div class="tool r" id="toolR">
+            <button class="gb" id="bZin"><b>＋</b>Zoom</button>
+            <button class="gb" id="bZout"><b>－</b>Zoom</button>
+            <button class="gb" id="bView"><b>⬆</b><span id="bViewLbl">Rumo</span></button>
+            <button class="gb" id="b3d"><b>3D</b>Vista</button>
+            <button class="gb" data-panel="lines"><b>∥</b>Linhas</button>
+            <button class="gb" data-panel="adjust"><b>⇔</b>Ajustes</button>
+            <button class="gb" data-panel="op"><b>◧</b>Operação</button>
+            <button class="gb" data-panel="dash"><b>▦</b>Painel</button>
+            <button class="gb" data-panel="layers"><b>▤</b>Camadas</button>
+            <button class="gb" id="bFull"><b>⛶</b>Tela</button>
+          </div>
+          <div class="mcard" id="mcard"></div>
+          <div class="pad" id="pad">
+            <button class="gb" id="dpUp"><b>＋</b>km/h</button><button class="gb" id="dpDn"><b>－</b>km/h</button>
+            <button class="gb" id="dpL"><b>◀</b>Esq.</button><button class="gb" id="dpR"><b>▶</b>Dir.</button>
+          </div>
+          <div class="strip">
+            <div><small>Velocidade</small><b class="num" id="gSpd">0,0</b></div>
+            <div><small>Área ha</small><b class="num" id="gArea">0,00</b></div>
+            <div><small>Concluído</small><b class="num" id="gPct">0%</b></div>
+            <div><small>Precisão</small><b class="num" id="gPrec">—</b><div class="bar" style="margin-top:3px;height:4px"><i id="gPrecBar"></i></div></div>
+          </div>
+          <aside class="drawer" id="drawer"><header><span id="drTitle">Painel</span><button class="ibtn" id="drClose" aria-label="Fechar">✕</button></header><div class="in" id="drIn"></div></aside>
+        </div>
+      </section>
+      <section class="area" id="a-maq"><div class="subnav" data-area="maq"></div><div class="sub" id="s-maq"></div></section>
+      <section class="area" id="a-ops"><div class="subnav" data-area="ops"></div><div class="sub" id="s-ops"></div></section>
+      <section class="area" id="a-radio"><div class="subnav" data-area="radio"></div><div class="sub" id="s-radio"></div></section>
+      <section class="area" id="a-menu"><div class="subnav" data-area="menu"></div><div class="sub" id="s-menu"></div></section>
+    </main>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+<div id="toasts"></div>
+<div class="train hidden" id="trainBox"><header><span id="trStep">Treinamento</span><button id="trClose" aria-label="Fechar treinamento">✕</button></header><div class="steps" id="trBar"></div><p id="trText"></p><small id="trHint"></small></div>

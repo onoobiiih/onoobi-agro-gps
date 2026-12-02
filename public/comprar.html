@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assinar o ONOOBI Plus</title><meta name="theme-color" content="#367c2b"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/site.css"></head><body>
+<main class="page"><div class="wrap">
+  <h1>Assinar o ONOOBI Plus</h1><p class="lead">Escolha o plano e a forma de pagamento. A chave da licença aparece assim que o pagamento for confirmado.</p>
+  <div id="cancelled" class="note hide">O pagamento foi cancelado. Você pode tentar de novo quando quiser.</div>
+  <div id="closed" class="note hide">As vendas abrem em breve. Enquanto isso, teste todos os recursos Plus no simulador do app.</div>
+  <div class="co" id="form">
+    <div>
+      <h3>1. Plano</h3>
+      <div class="choice" id="plans"></div>
+      <h3 style="margin-top:26px">2. Forma de pagamento</h3>
+      <div class="toggle" id="tCur" style="margin-bottom:12px"><button data-c="BRL">Pagar em R$</button><button data-c="USD">Pay in US$</button></div>
+      <div class="choice" id="methods"></div>
+      <h3 style="margin-top:26px">3. Seu e-mail</h3>
+      <div class="field"><label for="email">A licença fica ligada a este e-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@exemplo.com" required></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px"><input type="checkbox" id="terms" style="width:18px;height:18px;margin-top:3px;accent-color:#367c2b"> <span>Li e aceito os <a href="/termos" target="_blank">termos e a política de privacidade</a>.</span></label>
+      <div id="err" class="err hide"></div>
+    </div>
+    <aside class="card sum"><h3 style="margin-top:0">Resumo</h3><div class="kv"><span>Plano</span><b id="sPlan">—</b></div><div class="kv"><span>Pagamento</span><b id="sMethod">—</b></div><div class="kv"><span>Renovação</span><b id="sRenew">—</b></div><div class="kv" style="font-size:20px;border:0"><span>Total</span><b class="num" id="sTotal">—</b></div>
+      <button class="btn g" id="go" style="width:100%;margin-top:12px">Continuar para o pagamento</button><p style="font-size:13px;color:var(--mut);margin:12px 0 0">Pagamento processado pelo provedor escolhido. Este site não guarda dados de cartão.</p></aside>
+  </div>
+  <!-- PayPal / Venmo -->
+  <div id="pp" class="card hide" style="max-width:520px"><h3 style="margin-top:0" id="ppTitle">Pagar com PayPal</h3><p id="ppText" style="color:var(--mut)"></p><div id="ppButtons"></div><div id="ppMsg"></div></div>
+  <!-- Zelle -->
+  <div id="zl" class="card hide" style="max-width:620px"><h3 style="margin-top:0">Pagar com Zelle</h3>
+    <ol class="steps"><li>Abra o app do seu banco e escolha <b>Send with Zelle</b>.</li><li>Envie <b class="num" id="zAmt"></b> para <b id="zTo"></b> <span id="zName"></span>.</li><li>Na mensagem (memo), escreva o código <b class="num" id="zCode" style="background:#fff2a8;padding:2px 6px;border-radius:4px"></b>.</li><li>Volte aqui e toque em “Já enviei”. Liberamos o Plus assim que o valor aparecer na conta (normalmente em algumas horas).</li></ol>
+    <div class="field"><label for="zSender">Nome ou e-mail usado no Zelle (ajuda a conferir)</label><input id="zSender" type="text"></div>
+    <button class="btn g" id="zSent">Já enviei</button> <a class="btn" id="zStatus" href="#">Ver status do pedido</a></div>
+</div></main>
+<script src="/site.js"></script>
+<script>
+const q = new URLSearchParams(location.search); let C, plan = q.get('plano') === 'year' ? 'year' : 'month', cur = q.get('moeda') === 'USD' ? 'USD' : (q.get('moeda') === 'BRL' ? 'BRL' : ((navigator.language || '').startsWith('pt') ? 'BRL' : 'USD')), method = null;
+if (q.get('cancelado')) $('#cancelled').classList.remove('hide');
+function draw() {
+  const p = C.prices[cur];
+  $('#plans').innerHTML = [['month', 'Mensal', 'renova a cada mês'], ['year', 'Anual', 'renova a cada ano · ' + money(p.year / 12, cur) + '/mês']].map(([k, n, d]) => `<label class="opt ${plan === k ? 'on' : ''}"><input type="radio" name="plan" value="${k}" ${plan === k ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span><span class="r num">${money(p[k], cur)}</span></label>`).join('');
+  const ms = C.methods.filter(m => m.currencies.includes(cur)); if (!ms.find(m => m.id === method)) method = ms[0] ? ms[0].id : null;
+  $('#methods').innerHTML = ms.map(m => `<label class="opt ${method === m.id ? 'on' : ''}"><input type="radio" name="m" value="${m.id}" ${method === m.id ? 'checked' : ''}><span><b>${esc(m.name)}</b><small>${esc(m.note)}</small></span></label>`).join('') || `<div class="note">Nenhuma forma de pagamento em ${cur === 'BRL' ? 'reais' : 'dólares'} disponível agora.${C.methods.length ? ' Troque a moeda acima.' : ''}</div>`;
+  $$('#tCur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
+  const m = C.methods.find(x => x.id === method); $('#sPlan').textContent = plan === 'year' ? 'Anual' : 'Mensal'; $('#sMethod').textContent = m ? m.name : '—';
+  $('#sRenew').textContent = m ? (m.renews ? 'automática' : 'manual (paga de novo ao vencer)') : '—'; $('#sTotal').textContent = money(p[plan], cur); $('#go').disabled = !m;
+}
+const showErr = e => { $('#err').textContent = e; $('#err').classList.remove('hide'); };
+document.addEventListener('DOMContentLoaded', async () => {
+  try { C = await config(); } catch (e) { showErr('Não foi possível carregar os preços. Recarregue a página.'); return; }
+  if (!C.methods.length) $('#closed').classList.remove('hide');
+  if (!C.methods.some(m => m.currencies.includes(cur)) && C.methods.length) cur = C.methods[0].currencies[0];
+  draw();
+  $('#plans').onchange = e => { plan = e.target.value; draw(); }; $('#methods').onchange = e => { method = e.target.value; draw(); };
+  $('#tCur').onclick = e => { const b = e.target.closest('button'); if (b) { cur = b.dataset.c; draw(); } };
+  $('#go').onclick = async () => {
+    $('#err').classList.add('hide'); const email = $('#email').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showErr('Digite um e-mail válido.'); if (!$('#terms').checked) return showErr('Para continuar, aceite os termos.');
+    const b = $('#go'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Preparando…';
+    try {
+      const r = await api('/api/checkout', { email, plan, method, currency: cur });
+      if (r.redirect) { location.href = r.redirect; return; }
+      $('#form').classList.add('hide');
+      if (r.paypal) return paypal(r);
+      if (r.zelle) return zelle(r);
+    } catch (e) { showErr(e.message); b.disabled = false; b.textContent = 'Continuar para o pagamento'; }
+  };
+});
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Não foi possível carregar o PayPal')); document.head.appendChild(s); }); }
+async function paypal(r) {
+  const P = r.paypal, box = $('#pp'), msg = t => $('#ppMsg').innerHTML = t; box.classList.remove('hide');
+  const done = () => location.href = `/sucesso?o=${r.order}&s=${r.secret}`;
+  try {
+    if (P.flow === 'subscription') {
+      $('#ppTitle').textContent = 'Assinar com PayPal'; $('#ppText').textContent = 'Entre na sua conta PayPal e confirme a assinatura. Você pode cancelar quando quiser em Minha conta.';
+      await loadScript(`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(P.clientId)}&vault=true&intent=subscription`);
+      paypal_sdk().Buttons({ style: { shape: 'rect', label: 'subscribe' }, createSubscription: (d, a) => a.subscription.create({ plan_id: P.planId, custom_id: P.orderId }),
+        onApprove: async d => { msg('<p><span class="spin"></span> Confirmando…</p>'); try { await api('/api/paypal/subscription', { o: P.orderId, s: P.secret, subscriptionId: d.subscriptionID }); done(); } catch (e) { msg('<div class="err">' + esc(e.message) + '</div>'); } },
+        onError: e => msg('<div class="err">O PayPal recusou a operação. Tente de novo.</div>') }).render('#ppButtons');
+    } else {
+      $('#ppTitle').textContent = 'Pagar com Venmo'; $('#ppText').textContent = 'Somente para contas Venmo dos EUA. Paga o período de uma vez, sem renovação automática.';
+      await loadScript(`https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(P.clientId)}&currency=USD&enable-funding=venmo&components=buttons`);
+      const btn = paypal_sdk().Buttons({ fundingSource: paypal_sdk().FUNDING.VENMO, createOrder: async () => (await api('/api/paypal/order', { o: P.orderId, s: P.secret })).id,
+        onApprove: async d => { msg('<p><span class="spin"></span> Confirmando…</p>'); try { await api('/api/paypal/capture', { o: P.orderId, s: P.secret, id: d.orderID }); done(); } catch (e) { msg('<div class="err">' + esc(e.message) + '</div>'); } },
+        onError: () => msg('<div class="err">O pagamento não foi concluído. Tente de novo.</div>') });
+      if (!btn.isEligible()) msg('<div class="note">O Venmo não está disponível neste aparelho ou navegador (ele aparece para contas dos EUA, principalmente no celular). Volte e escolha outra forma.</div>'); else btn.render('#ppButtons');
+    }
+  } catch (e) { msg('<div class="err">' + esc(e.message) + '</div>'); }
+}
+function paypal_sdk() { return window.paypal; }
+function zelle(r) {
+  const Z = r.zelle; $('#zl').classList.remove('hide'); $('#zAmt').textContent = 'US$ ' + Z.amount; $('#zTo').textContent = Z.recipient; $('#zName').textContent = Z.name ? '(' + Z.name + ')' : ''; $('#zCode').textContent = Z.code;
+  const url = `/sucesso?o=${Z.orderId}&s=${Z.secret}`; $('#zStatus').href = url;
+  $('#zSent').onclick = async () => { try { await api('/api/zelle/sent', { o: Z.orderId, s: Z.secret, sender: $('#zSender').value }); location.href = url; } catch (e) { alert(e.message); } };
+}
+</script></body></html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minha conta — ONOOBI Plus</title><meta name="theme-color" content="#367c2b">
+<link rel="stylesheet" href="/site.css"></head><body>
+<main class="page"><div class="wrap" style="max-width:820px">
+  <h1>Minha conta</h1><p class="lead">Veja a validade do seu Plus, os pagamentos e cancele a renovação.</p>
+  <div class="card" id="login"><div class="field"><label for="em">E-mail da compra</label><input id="em" type="email" autocomplete="email"></div>
+    <div class="field"><label for="ky">Chave da licença</label><input id="ky" type="text" placeholder="ONB-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase" autocomplete="off"></div>
+    <button class="btn g" id="enter">Entrar</button> <button class="btn" id="forgot">Esqueci a chave</button><div id="lerr" class="err hide"></div><div id="lok" class="ok hide"></div></div>
+  <div id="acc" class="hide">
+    <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">ONOOBI Plus</h2><span class="pill" id="st"></span></div>
+      <div class="keybox" style="margin:14px 0"><span id="aKey"></span><button id="copy">Copiar</button></div>
+      <div class="kv"><span>Válido até</span><b id="aExp"></b></div><div class="kv"><span>Renovação</span><b id="aRen"></b></div><div class="kv"><span>Forma de pagamento</span><b id="aPay"></b></div><div class="kv"><span>Aparelhos ativados</span><b id="aDev"></b></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn g" href="/comprar" id="renewBtn">Renovar / estender</a><button class="btn" id="cancel">Cancelar renovação automática</button><button class="btn" id="out">Sair</button></div><div id="aMsg"></div></div>
+    <h3 style="margin-top:28px">Pagamentos</h3><div style="overflow-x:auto"><table class="tb" id="pays"></table></div>
+  </div>
+</div></main>
+<script src="/site.js"></script>
+<script>
+let cred = null; try { cred = JSON.parse(sessionStorage.getItem('onoobiAcc') || 'null'); } catch (e) {}
+const err = (id, t) => { $(id).textContent = t; $(id).classList.toggle('hide', !t); };
+async function load() {
+  try {
+    const r = await api('/api/account', cred), L = r.license; sessionStorage.setItem('onoobiAcc', JSON.stringify(cred));
+    $('#login').classList.add('hide'); $('#acc').classList.remove('hide');
+    $('#st').textContent = STATUS_NAMES[L.status] || (L.status === 'expired' ? 'vencida' : L.status); $('#st').className = 'pill ' + L.status;
+    $('#aKey').textContent = L.key; $('#aExp').textContent = dateBR(L.expiresAt); $('#aRen').textContent = L.renews ? 'automática' : 'desligada'; $('#aPay').textContent = METHOD_NAMES[L.provider] || L.provider || '—'; $('#aDev').textContent = r.devices.length;
+    $('#cancel').classList.toggle('hide', !L.renews);
+    $('#pays').innerHTML = '<tr><th>Data</th><th>Plano</th><th>Valor</th><th>Forma</th><th>Situação</th></tr>' + r.orders.map(o => `<tr><td>${dateBR(o.date)}</td><td>${o.plan === 'year' ? 'Anual' : 'Mensal'}</td><td class="num">${money(o.amount, o.currency)}</td><td>${esc(METHOD_NAMES[o.method] || o.method)}</td><td><span class="pill ${o.status}">${STATUS_NAMES[o.status] || o.status}</span></td></tr>`).join('');
+  } catch (e) { sessionStorage.removeItem('onoobiAcc'); $('#login').classList.remove('hide'); $('#acc').classList.add('hide'); err('#lerr', e.message); }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (cred) load();
+  $('#enter').onclick = () => { err('#lerr', ''); cred = { email: $('#em').value.trim(), key: $('#ky').value.trim().toUpperCase() }; if (!cred.email || !cred.key) return err('#lerr', 'Preencha o e-mail e a chave.'); load(); };
+  $('#forgot').onclick = async () => { err('#lerr', ''); const email = $('#em').value.trim(); if (!email) return err('#lerr', 'Digite o e-mail da compra.'); try { const r = await api('/api/account/resend', { email }); $('#lok').textContent = r.mail ? 'Se houver uma licença neste e-mail, enviamos a chave para ele.' : 'O envio por e-mail ainda não está ligado. Procure a chave no e-mail de confirmação do pagamento ou fale com o suporte.'; $('#lok').classList.remove('hide'); } catch (e) { err('#lerr', e.message); } };
+  $('#copy').onclick = () => navigator.clipboard.writeText($('#aKey').textContent).then(() => $('#copy').textContent = 'Copiado');
+  $('#out').onclick = () => { sessionStorage.removeItem('onoobiAcc'); location.reload(); };
+  $('#cancel').onclick = async () => { if (!confirm('Cancelar a renovação automática? O Plus continua até ' + $('#aExp').textContent + '.')) return; try { await api('/api/account/cancel', cred); $('#aMsg').innerHTML = '<div class="ok">Renovação cancelada. O Plus continua até o fim do período pago.</div>'; load(); } catch (e) { $('#aMsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; } };
+});
+</script></body></html>
