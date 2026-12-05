@@ -1,0 +1,21 @@
+# Mantém o site do Render (plano grátis) acordado: visita /api/health a cada 10 minutos.
+# Observação: o GitHub pode atrasar execuções agendadas em horários de pico, e desativa
+# agendamentos em repositórios sem nenhum commit por 60 dias (é só reativar em Actions).
+name: Despertador do site
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visitar o site
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://onoobi-agro-gps.onrender.com/api/health) && echo "HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "O site não respondeu 200"; exit 1
